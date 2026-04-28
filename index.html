@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>像素飞机大战</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #1a1a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Microsoft YaHei', sans-serif;
+            overflow: hidden;
+        }
+
+        #gameContainer {
+            position: relative;
+            border: 3px solid #4a4e69;
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            background-color: #16213e;
+        }
+
+        #gameCanvas {
+            display: block;
+            background-color: #0f0f23;
+        }
+
+        /* 游戏界面样式 */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: rgba(15, 15, 35, 0.95);
+            z-index: 10;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* 标题样式 */
+        .game-title {
+            font-size: 48px;
+            font-weight: bold;
+            color: #e94560;
+            text-shadow: 0 0 10px #e94560, 0 0 20px #e94560;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .game-subtitle {
+            font-size: 18px;
+            color: #f1f1f1;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        /* 按钮样式 */
+        .game-btn {
+            padding: 15px 50px;
+            font-size: 20px;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, #e94560 0%, #c73e54 100%);
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(233, 69, 96, 0.4);
+            margin: 10px;
+        }
+
+        .game-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(233, 69, 96, 0.6);
+            background: linear-gradient(135deg, #ff5a75 0%, #e94560 100%);
+        }
+
+        .game-btn:active {
+            transform: translateY(1px);
+        }
+
+        /* 游戏信息面板 */
+        #gameHUD {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 15px;
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        #gameHUD.active {
+            display: flex;
+        }
+
+        .hud-item {
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+            padding: 8px 15px;
+            background-color: rgba(0, 0, 0, 0.5);
+            border-radius: 5px;
+        }
+
+        /* 操作说明 */
+        .instructions {
+            color: #a0a0a0;
+            font-size: 14px;
+            text-align: center;
+            margin-top: 30px;
+            line-height: 1.8;
+        }
+
+        .instructions span {
+            color: #e94560;
+            font-weight: bold;
+        }
+
+        /* 分数显示 */
+        .score-display {
+            font-size: 36px;
+            color: #ffd700;
+            font-weight: bold;
+            text-shadow: 0 0 10px #ffd700;
+            margin: 20px 0;
+        }
+
+        .score-label {
+            font-size: 20px;
+            color: #f1f1f1;
+            margin-bottom: 10px;
+        }
+
+        /* 动画效果 */
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        .float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        /* 生命条样式 */
+        .lives-container {
+            display: flex;
+            align-items: center;
+        }
+
+        .life-icon {
+            width: 20px;
+            height: 20px;
+            margin-left: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="480" height="640"></canvas>
+
+        <!-- 游戏HUD -->
+        <div id="gameHUD">
+            <div class="hud-item">
+                分数: <span id="scoreDisplay">0</span>
+            </div>
+            <div class="hud-item">
+                生命: <span id="livesDisplay">3</span>
+            </div>
+        </div>
+
+        <!-- 开始界面 -->
+        <div id="startScreen" class="screen active">
+            <h1 class="game-title float">🚀 像素飞机大战</h1>
+            <p class="game-subtitle">消灭敌机，保卫天空！</p>
+            <button class="game-btn pulse" onclick="startGame()">开始游戏</button>
+            <div class="instructions">
+                <p><span>↑ ↓ ← →</span> 或 <span>W A S D</span> 移动飞机</p>
+                <p><span>空格键</span> 手动发射子弹</p>
+                <p>飞机会自动发射子弹</p>
+            </div>
+        </div>
+
+        <!-- 游戏结束界面 -->
+        <div id="gameOverScreen" class="screen">
+            <h1 class="game-title">游戏结束</h1>
+            <p class="score-label">最终得分</p>
+            <div class="score-display" id="finalScore">0</div>
+            <button class="game-btn" onclick="restartGame()">重新开始</button>
+            <button class="game-btn" style="background: linear-gradient(135deg, #4a4e69 0%, #3a3d54 100%);" onclick="resetGame()">返回主页</button>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================
+        // 像素飞机大战 - 游戏核心代码
+        // =========================================================
+        // 游戏说明：
+        // - 玩家通过方向键或WASD控制飞机移动
+        // - 自动发射子弹，也可按空格键手动发射
+        // - 消灭敌机获得分数，不同敌机分值不同
+        // - 生命耗尽游戏结束
+        // =========================================================
+
+        // ==================== 游戏配置变量 ====================
+        // 可以根据需要修改这些数值来调整游戏难度和体验
+
+        const GAME_CONFIG = {
+            canvasWidth: 480,           // 画布宽度
+            canvasHeight: 640,          // 画布高度
+            
+            // 玩家飞机配置
+            player: {
+                width: 40,               // 飞机宽度
+                height: 40,              // 飞机高度
+                speed: 6,                // 移动速度
+                initialLives: 3,         // 初始生命值
+                autoShootInterval: 200,  // 自动发射子弹间隔(ms)
+                x: 220,                  // 初始X位置
+                y: 500                   // 初始Y位置
+            },
+            
+            // 子弹配置
+            bullet: {
+                width: 4,                 // 子弹宽度
+                height: 12,               // 子弹高度
+                speed: 8,                 // 子弹速度
+                color: '#ffd700'          // 子弹颜色
+            },
+            
+            // 敌机配置（多种类型）
+            enemies: [
+                {
+                    type: 'small',         // 小型敌机
+                    width: 30,             // 宽度
+                    height: 30,            // 高度
+                    speed: 2,              // 移动速度
+                    hp: 1,                 // 生命值
+                    score: 100,            // 击杀分数
+                    color: '#e94560',      // 颜色
+                    spawnRate: 0.015       // 生成概率
+                },
+                {
+                    type: 'medium',        // 中型敌机
+                    width: 40,             // 宽度
+                    height: 40,            // 高度
+                    speed: 1.5,            // 移动速度
+                    hp: 2,                 // 生命值
+                    score: 200,            // 击杀分数
+                    color: '#f39c12',      // 颜色
+                    spawnRate: 0.008       // 生成概率
+                },
+                {
+                    type: 'large',         // 大型敌机
+                    width: 50,             // 宽度
+                    height: 50,            // 高度
+                    speed: 1,              // 移动速度
+                    hp: 3,                 // 生命值
+                    score: 300,            // 击杀分数
+                    color: '#9b59b6',      // 颜色
+                    spawnRate: 0.004       // 生成概率
+                }
+            ],
+            
+            // 爆炸效果配置
+            explosion: {
+                maxRadius: 30,           // 最大半径
+                duration: 300,           // 持续时间(ms)
+                color1: '#ff6b6b',       // 颜色1
+                color2: '#feca57',       // 颜色2
+                color3: '#ff9ff3'        // 颜色3
+            },
+            
+            // 游戏难度配置
+            difficulty: {
+                increaseRate: 0.0001,    // 难度增长率
+                maxEnemySpeed: 4,        // 敌机最大速度
+                maxSpawnRate: 0.03       // 最大生成概率
+            }
+        };
+
+        // ==================== 游戏状态变量 ====================
+        let canvas, ctx;
+        let gameState = 'start';  // start, playing, gameOver
+        let score = 0;
+        let lives = GAME_CONFIG.player.initialLives;
+        let difficultyMultiplier = 1;
+        let lastAutoShootTime = 0;
+        let animationId = null;
+
+        // 游戏对象数组
+        let player = null;
+        let bullets = [];
+        let enemies = [];
+        let explosions = [];
+        let particles = [];
+
+        // 键盘状态
+        let keys = {
+            ArrowUp: false,
+            ArrowDown: false,
+            ArrowLeft: false,
+            ArrowRight: false,
+            w: false,
+            a: false,
+            s: false,
+            d: false,
+            Space: false
+        };
+
+        // ==================== 游戏对象类 ====================
+
+        /**
+         * 玩家飞机类
+         */
+        class Player {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.width = GAME_CONFIG.player.width;
+                this.height = GAME_CONFIG.player.height;
+                this.speed = GAME_CONFIG.player.speed;
+                this.lastShootTime = 0;
+                this.invincible = false;
+                this.invincibleTime = 0;
+            }
+
+            /**
+             * 更新玩家位置
+             */
+            update() {
+                // 处理无敌时间
+                if (this.invincible) {
+                    this.invincibleTime--;
+                    if (this.invincibleTime <= 0) {
+                        this.invincible = false;
+                    }
+                }
+
+                // 方向键控制
+                if (keys.ArrowUp || keys.w) {
+                    this.y = Math.max(0, this.y - this.speed);
+                }
+                if (keys.ArrowDown || keys.s) {
+                    this.y = Math.min(GAME_CONFIG.canvasHeight - this.height, this.y + this.speed);
+                }
+                if (keys.ArrowLeft || keys.a) {
+                    this.x = Math.max(0, this.x - this.speed);
+                }
+                if (keys.ArrowRight || keys.d) {
+                    this.x = Math.min(GAME_CONFIG.canvasWidth - this.width, this.x + this.speed);
+                }
+            }
+
+            /**
+             * 绘制玩家飞机
+             */
+            draw() {
+                ctx.save();
+                
+                // 无敌状态闪烁
+                if (this.invincible && Math.floor(Date.now() / 100) % 2 === 0) {
+                    ctx.globalAlpha = 0.5;
+                }
+
+                // 像素风格飞机
+                const centerX = this.x + this.width / 2;
+                const centerY = this.y + this.height / 2;
+
+                // 飞机主体
+                ctx.fillStyle = '#4ecdc4';
+                ctx.fillRect(this.x + 15, this.y + 5, 10, 30);
+                
+                // 机翼
+                ctx.fillStyle = '#45b7aa';
+                ctx.fillRect(this.x + 5, this.y + 15, 10, 15);
+                ctx.fillRect(this.x + 25, this.y + 15, 10, 15);
+                
+                // 机头
+                ctx.fillStyle = '#ff6b6b';
+                ctx.fillRect(this.x + 18, this.y + 2, 4, 8);
+                
+                // 引擎火焰（动画效果）
+                const flameHeight = 5 + Math.random() * 5;
+                ctx.fillStyle = '#feca57';
+                ctx.fillRect(this.x + 16, this.y + 35, 8, flameHeight);
+                ctx.fillStyle = '#ff9ff3';
+                ctx.fillRect(this.x + 17, this.y + 35, 6, flameHeight * 0.7);
+
+                ctx.restore();
+            }
+
+            /**
+             * 发射子弹
+             */
+            shoot() {
+                const bulletX = this.x + this.width / 2 - GAME_CONFIG.bullet.width / 2;
+                const bulletY = this.y - GAME_CONFIG.bullet.height;
+                
+                bullets.push(new Bullet(bulletX, bulletY));
+            }
+
+            /**
+             * 自动发射子弹
+             * @param {number} currentTime - 当前时间
+             */
+            autoShoot(currentTime) {
+                if (currentTime - this.lastShootTime >= GAME_CONFIG.player.autoShootInterval) {
+                    this.shoot();
+                    this.lastShootTime = currentTime;
+                }
+            }
+
+            /**
+             * 设置无敌状态
+             */
+            setInvincible() {
+                this.invincible = true;
+                this.invincibleTime = 120;  // 约2秒无敌
+            }
+        }
+
+        /**
+         * 子弹类
+         */
+        class Bullet {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.width = GAME_CONFIG.bullet.width;
+                this.height = GAME_CONFIG.bullet.height;
+                this.speed = GAME_CONFIG.bullet.speed;
+            }
+
+            /**
+             * 更新子弹位置（向上移动）
+             */
+            update() {
+                this.y -= this.speed;
+            }
+
+            /**
+             * 绘制子弹
+             */
+            draw() {
+                ctx.fillStyle = GAME_CONFIG.bullet.color;
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+                
+                // 子弹光晕效果
+                ctx.fillStyle = 'rgba(255, 215, 0, 0.3)';
+                ctx.fillRect(this.x - 1, this.y - 1, this.width + 2, this.height + 2);
+            }
+
+            /**
+             * 检查子弹是否超出屏幕
+             * @returns {boolean}
+             */
+            isOutOfBounds() {
+                return this.y + this.height < 0;
+            }
+        }
+
+        /**
+         * 敌机类
+         */
+        class Enemy {
+            constructor(x, y, type) {
+                const config = GAME_CONFIG.enemies.find(e => e.type === type);
+                
+                this.x = x;
+                this.y = y;
+                this.type = type;
+                this.width = config.width;
+                this.height = config.height;
+                this.speed = config.speed * difficultyMultiplier;
+                this.hp = config.hp;
+                this.maxHp = config.hp;
+                this.score = config.score;
+                this.color = config.color;
+                
+                // 随机水平移动方向
+                this.dx = (Math.random() - 0.5) * 0.5;
+            }
+
+            /**
+             * 更新敌机位置（向下移动）
+             */
+            update() {
+                this.y += this.speed;
+                this.x += this.dx;
+                
+                // 边界反弹
+                if (this.x <= 0 || this.x + this.width >= GAME_CONFIG.canvasWidth) {
+                    this.dx *= -1;
+                }
+            }
+
+            /**
+             * 绘制敌机
+             */
+            draw() {
+                ctx.save();
+                
+                // 根据类型绘制不同样式的敌机
+                switch(this.type) {
+                    case 'small':
+                        // 小型敌机 - 简单矩形
+                        ctx.fillStyle = this.color;
+                        ctx.fillRect(this.x + 5, this.y + 5, this.width - 10, this.height - 10);
+                        
+                        // 细节
+                        ctx.fillStyle = '#c0392b';
+                        ctx.fillRect(this.x + 10, this.y, 10, 5);
+                        break;
+                        
+                    case 'medium':
+                        // 中型敌机 - 更复杂的形状
+                        ctx.fillStyle = this.color;
+                        ctx.fillRect(this.x, this.y + 10, this.width, this.height - 20);
+                        ctx.fillRect(this.x + 10, this.y, this.width - 20, this.height);
+                        
+                        // 细节
+                        ctx.fillStyle = '#e67e22';
+                        ctx.fillRect(this.x + 15, this.y + this.height - 5, 10, 5);
+                        break;
+                        
+                    case 'large':
+                        // 大型敌机 - 最复杂的形状
+                        ctx.fillStyle = this.color;
+                        ctx.fillRect(this.x + 5, this.y, this.width - 10, this.height);
+                        ctx.fillRect(this.x, this.y + 10, this.width, this.height - 20);
+                        
+                        // 细节
+                        ctx.fillStyle = '#8e44ad';
+                        ctx.fillRect(this.x + 20, this.y + this.height - 8, 10, 8);
+                        ctx.fillRect(this.x + 5, this.y, 10, 10);
+                        ctx.fillRect(this.x + 35, this.y, 10, 10);
+                        break;
+                }
+
+                // 显示血量条（如果不是满血）
+                if (this.hp < this.maxHp) {
+                    ctx.fillStyle = '#333';
+                    ctx.fillRect(this.x, this.y - 8, this.width, 4);
+                    
+                    ctx.fillStyle = '#2ecc71';
+                    ctx.fillRect(this.x, this.y - 8, this.width * (this.hp / this.maxHp), 4);
+                }
+
+                ctx.restore();
+            }
+
+            /**
+             * 检查敌机是否超出屏幕底部
+             * @returns {boolean}
+             */
+            isOutOfBounds() {
+                return this.y > GAME_CONFIG.canvasHeight;
+            }
+
+            /**
+             * 敌机受伤
+             * @returns {boolean} 是否死亡
+             */
+            takeDamage() {
+                this.hp--;
+                return this.hp <= 0;
+            }
+        }
+
+        /**
+         * 爆炸效果类
+         */
+        class Explosion {
+            constructor(x, y, size = 1) {
+                this.x = x;
+                this.y = y;
+                this.size = size;
+                this.maxRadius = GAME_CONFIG.explosion.maxRadius * size;
+                this.radius = 0;
+                this.startTime = Date.now();
+                this.duration = GAME_CONFIG.explosion.duration;
+            }
+
+            /**
+             * 更新爆炸效果
+             */
+            update() {
+                const elapsed = Date.now() - this.startTime;
+                const progress = Math.min(elapsed / this.duration, 1);
+                
+                // 半径随时间变化
+                this.radius = this.maxRadius * progress * (1 - progress * 0.5);
+                this.alpha = 1 - progress;
+            }
+
+            /**
+             * 绘制爆炸效果
+             */
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                
+                // 多层爆炸效果
+                const colors = [
+                    GAME_CONFIG.explosion.color1,
+                    GAME_CONFIG.explosion.color2,
+                    GAME_CONFIG.explosion.color3
+                ];
+                
+                colors.forEach((color, index) => {
+                    const radius = this.radius * (1 - index * 0.2);
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, radius, 0, Math.PI * 2);
+                    ctx.fillStyle = color;
+                    ctx.fill();
+                });
+                
+                // 添加闪光效果
+                if (this.radius < this.maxRadius * 0.3) {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.radius * 0.5, 0, Math.PI * 2);
+                    ctx.fillStyle = 'white';
+                    ctx.fill();
+                }
+                
+                ctx.restore();
+            }
+
+            /**
+             * 检查爆炸是否完成
+             * @returns {boolean}
+             */
+            isComplete() {
+                return Date.now() - this.startTime >= this.duration;
+            }
+        }
+
+        /**
+         * 粒子效果类
+         */
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.size = Math.random() * 3 + 1;
+                this.speedX = (Math.random() - 0.5) * 4;
+                this.speedY = (Math.random() - 0.5) * 4;
+                this.color = color;
+                this.life = 1;
+                this.decay = Math.random() * 0.03 + 0.02;
+            }
+
+            /**
+             * 更新粒子
+             */
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.life -= this.decay;
+                this.speedX *= 0.98;
+                this.speedY *= 0.98;
+            }
+
+            /**
+             * 绘制粒子
+             */
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.life;
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y, this.size, this.size);
+                ctx.restore();
+            }
+
+            /**
+             * 检查粒子是否消失
+             * @returns {boolean}
+             */
+            isDead() {
+                return this.life <= 0;
+            }
+        }
+
+        // ==================== 游戏核心函数 ====================
+
+        /**
+         * 初始化游戏
+         */
+        function initGame() {
+            canvas = document.getElementById('gameCanvas');
+            ctx = canvas.getContext('2d');
+            
+            // 设置画布尺寸
+            canvas.width = GAME_CONFIG.canvasWidth;
+            canvas.height = GAME_CONFIG.canvasHeight;
+            
+            // 绑定键盘事件
+            document.addEventListener('keydown', handleKeyDown);
+            document.addEventListener('keyup', handleKeyUp);
+        }
+
+        /**
+         * 键盘按下事件处理
+         * @param {KeyboardEvent} e
+         */
+        function handleKeyDown(e) {
+            const keyName = e.key === ' ' ? 'Space' : e.key;
+            
+            if (keys.hasOwnProperty(keyName)) {
+                keys[keyName] = true;
+                e.preventDefault();
+                
+                // 空格键手动发射子弹
+                if (keyName === 'Space' && gameState === 'playing') {
+                    player.shoot();
+                }
+            }
+        }
+
+        /**
+         * 键盘松开事件处理
+         * @param {KeyboardEvent} e
+         */
+        function handleKeyUp(e) {
+            const keyName = e.key === ' ' ? 'Space' : e.key;
+            
+            if (keys.hasOwnProperty(keyName)) {
+                keys[keyName] = false;
+            }
+        }
+
+        /**
+         * 开始游戏
+         */
+        function startGame() {
+            // 重置游戏状态
+            resetGameState();
+            
+            // 切换到游戏界面
+            document.getElementById('startScreen').classList.remove('active');
+            document.getElementById('gameOverScreen').classList.remove('active');
+            document.getElementById('gameHUD').classList.add('active');
+            
+            gameState = 'playing';
+            
+            // 启动游戏循环
+            gameLoop();
+        }
+
+        /**
+         * 重新开始游戏
+         */
+        function restartGame() {
+            startGame();
+        }
+
+        /**
+         * 重置游戏（返回主页）
+         */
+        function resetGame() {
+            // 停止动画循环
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+            
+            // 重置游戏状态
+            resetGameState();
+            
+            // 切换到开始界面
+            document.getElementById('startScreen').classList.add('active');
+            document.getElementById('gameOverScreen').classList.remove('active');
+            document.getElementById('gameHUD').classList.remove('active');
+            
+            gameState = 'start';
+        }
+
+        /**
+         * 重置游戏状态
+         */
+        function resetGameState() {
+            score = 0;
+            lives = GAME_CONFIG.player.initialLives;
+            difficultyMultiplier = 1;
+            
+            // 创建新的玩家
+            player = new Player(
+                GAME_CONFIG.player.x,
+                GAME_CONFIG.player.y
+            );
+            
+            // 清空游戏对象数组
+            bullets = [];
+            enemies = [];
+            explosions = [];
+            particles = [];
+            
+            // 更新UI
+            updateHUD();
+        }
+
+        /**
+         * 更新HUD显示
+         */
+        function updateHUD() {
+            document.getElementById('scoreDisplay').textContent = score;
+            document.getElementById('livesDisplay').textContent = lives;
+        }
+
+        /**
+         * 生成敌机
+         */
+        function spawnEnemy() {
+            GAME_CONFIG.enemies.forEach(enemyConfig => {
+                // 根据概率和难度生成敌机
+                const adjustedRate = enemyConfig.spawnRate * difficultyMultiplier;
+                if (Math.random() < adjustedRate) {
+                    const x = Math.random() * (GAME_CONFIG.canvasWidth - enemyConfig.width);
+                    const y = -enemyConfig.height;
+                    
+                    enemies.push(new Enemy(x, y, enemyConfig.type));
+                }
+            });
+        }
+
+        /**
+         * 创建爆炸效果
+         * @param {number} x - X坐标
+         * @param {number} y - Y坐标
+         * @param {number} size - 爆炸大小倍数
+         */
+        function createExplosion(x, y, size = 1) {
+            explosions.push(new Explosion(x, y, size));
+            
+            // 创建粒子效果
+            const colors = [
+                GAME_CONFIG.explosion.color1,
+                GAME_CONFIG.explosion.color2,
+                GAME_CONFIG.explosion.color3
+            ];
+            
+            for (let i = 0; i < 15 * size; i++) {
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                particles.push(new Particle(x, y, color));
+            }
+        }
+
+        /**
+         * 碰撞检测
+         * @param {Object} rect1 - 矩形1
+         * @param {Object} rect2 - 矩形2
+         * @returns {boolean} 是否碰撞
+         */
+        function checkCollision(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                   rect1.x + rect1.width > rect2.x &&
+                   rect1.y < rect2.y + rect2.height &&
+                   rect1.y + rect1.height > rect2.y;
+        }
+
+        /**
+         * 处理所有碰撞
+         */
+        function handleCollisions() {
+            // 子弹与敌机碰撞
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                for (let j = enemies.length - 1; j >= 0; j--) {
+                    if (checkCollision(bullets[i], enemies[j])) {
+                        // 子弹击中敌机
+                        const bullet = bullets[i];
+                        const enemy = enemies[j];
+                        
+                        // 移除子弹
+                        bullets.splice(i, 1);
+                        
+                        // 敌机受伤
+                        if (enemy.takeDamage()) {
+                            // 敌机被摧毁
+                            const centerX = enemy.x + enemy.width / 2;
+                            const centerY = enemy.y + enemy.height / 2;
+                            
+                            // 创建爆炸效果（根据敌机类型调整大小）
+                            const explosionSize = enemy.type === 'large' ? 1.5 : 
+                                                  enemy.type === 'medium' ? 1.2 : 1;
+                            createExplosion(centerX, centerY, explosionSize);
+                            
+                            // 增加分数
+                            score += enemy.score;
+                            updateHUD();
+                            
+                            // 移除敌机
+                            enemies.splice(j, 1);
+                        }
+                        
+                        break;
+                    }
+                }
+            }
+            
+            // 敌机与玩家碰撞
+            if (!player.invincible) {
+                for (let i = enemies.length - 1; i >= 0; i--) {
+                    if (checkCollision(enemies[i], player)) {
+                        // 敌机撞到玩家
+                        const enemy = enemies[i];
+                        const centerX = player.x + player.width / 2;
+                        const centerY = player.y + player.height / 2;
+                        
+                        // 创建爆炸效果
+                        createExplosion(centerX, centerY, 1.2);
+                        
+                        // 减少生命值
+                        lives--;
+                        updateHUD();
+                        
+                        // 移除敌机
+                        enemies.splice(i, 1);
+                        
+                        if (lives <= 0) {
+                            // 游戏结束
+                            gameOver();
+                        } else {
+                            // 玩家无敌一段时间
+                            player.setInvincible();
+                        }
+                        
+                        break;
+                    }
+                }
+            }
+        }
+
+        /**
+         * 游戏结束
+         */
+        function gameOver() {
+            gameState = 'gameOver';
+            
+            // 更新结束界面分数
+            document.getElementById('finalScore').textContent = score;
+            
+            // 显示结束界面
+            document.getElementById('gameHUD').classList.remove('active');
+            document.getElementById('gameOverScreen').classList.add('active');
+            
+            // 停止动画循环
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+        }
+
+        /**
+         * 更新游戏难度
+         */
+        function updateDifficulty() {
+            // 随着分数增加难度
+            difficultyMultiplier = 1 + score * GAME_CONFIG.difficulty.increaseRate;
+            
+            // 限制最大难度
+            difficultyMultiplier = Math.min(difficultyMultiplier, 
+                GAME_CONFIG.difficulty.maxEnemySpeed / GAME_CONFIG.enemies[0].speed);
+        }
+
+        /**
+         * 更新所有游戏对象
+         */
+        function updateGameObjects() {
+            const currentTime = Date.now();
+            
+            // 更新玩家
+            player.update();
+            player.autoShoot(currentTime);
+            
+            // 更新子弹
+            bullets.forEach(bullet => bullet.update());
+            bullets = bullets.filter(bullet => !bullet.isOutOfBounds());
+            
+            // 更新敌机
+            enemies.forEach(enemy => enemy.update());
+            enemies = enemies.filter(enemy => !enemy.isOutOfBounds());
+            
+            // 更新爆炸效果
+            explosions.forEach(explosion => explosion.update());
+            explosions = explosions.filter(explosion => !explosion.isComplete());
+            
+            // 更新粒子效果
+            particles.forEach(particle => particle.update());
+            particles = particles.filter(particle => !particle.isDead());
+            
+            // 生成新敌机
+            spawnEnemy();
+            
+            // 更新难度
+            updateDifficulty();
+        }
+
+        /**
+         * 绘制背景星空
+         */
+        function drawBackground() {
+            // 清空画布
+            ctx.fillStyle = '#0f0f23';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制静态星星
+            const stars = [
+                {x: 50, y: 100, size: 1},
+                {x: 150, y: 200, size: 2},
+                {x: 300, y: 150, size: 1},
+                {x: 400, y: 300, size: 2},
+                {x: 100, y: 400, size: 1},
+                {x: 250, y: 500, size: 2},
+                {x: 350, y: 450, size: 1},
+                {x: 200, y: 50, size: 1},
+                {x: 420, y: 100, size: 1},
+                {x: 80, y: 250, size: 2}
+            ];
+            
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+            stars.forEach(star => {
+                ctx.fillRect(star.x, star.y, star.size, star.size);
+            });
+            
+            // 添加动态星星（简单的闪烁效果）
+            const time = Date.now() / 1000;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            
+            for (let i = 0; i < 5; i++) {
+                const x = (i * 100 + 50) % canvas.width;
+                const y = (Math.sin(time + i) * 100 + 300) % canvas.height;
+                const size = Math.sin(time * 2 + i) > 0 ? 2 : 1;
+                
+                ctx.fillRect(x, y, size, size);
+            }
+        }
+
+        /**
+         * 绘制所有游戏对象
+         */
+        function drawGameObjects() {
+            // 绘制粒子效果（在底层）
+            particles.forEach(particle => particle.draw());
+            
+            // 绘制爆炸效果
+            explosions.forEach(explosion => explosion.draw());
+            
+            // 绘制子弹
+            bullets.forEach(bullet => bullet.draw());
+            
+            // 绘制敌机
+            enemies.forEach(enemy => enemy.draw());
+            
+            // 绘制玩家
+            player.draw();
+        }
+
+        /**
+         * 游戏主循环
+         */
+        function gameLoop() {
+            if (gameState !== 'playing') return;
+            
+            // 清除画布
+            drawBackground();
+            
+            // 更新游戏逻辑
+            updateGameObjects();
+            
+            // 处理碰撞
+            handleCollisions();
+            
+            // 绘制游戏对象
+            drawGameObjects();
+            
+            // 继续循环
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        // ==================== 游戏启动 ====================
+        // 页面加载完成后初始化游戏
+        window.addEventListener('load', initGame);
+    </script>
+</body>
+</html>
