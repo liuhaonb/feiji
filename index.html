@@ -205,8 +205,8 @@
             <button class="game-btn pulse" onclick="startGame()">开始游戏</button>
             <div class="instructions">
                 <p><span>↑ ↓ ← →</span> 或 <span>W A S D</span> 移动飞机</p>
-                <p><span>空格键</span> 手动发射子弹</p>
-                <p>飞机会自动发射子弹</p>
+                <p><span>空格键</span> 按住可快速发射子弹（比自动发射更快）</p>
+                <p>飞机会自动发射子弹，按住空格键可加快发射速度</p>
             </div>
         </div>
 
@@ -315,6 +315,7 @@
         let lives = GAME_CONFIG.player.initialLives;
         let difficultyMultiplier = 1;
         let lastAutoShootTime = 0;
+        let lastManualShootTime = 0;  // 手动发射的冷却时间
         let animationId = null;
 
         // 游戏对象数组
@@ -739,11 +740,6 @@
             if (keys.hasOwnProperty(keyName)) {
                 keys[keyName] = true;
                 e.preventDefault();
-                
-                // 空格键手动发射子弹
-                if (keyName === 'Space' && gameState === 'playing') {
-                    player.shoot();
-                }
             }
         }
 
@@ -812,6 +808,8 @@
             score = 0;
             lives = GAME_CONFIG.player.initialLives;
             difficultyMultiplier = 1;
+            lastAutoShootTime = 0;
+            lastManualShootTime = 0;
             
             // 创建新的玩家
             player = new Player(
@@ -1000,7 +998,9 @@
             
             // 更新玩家
             player.update();
-            player.autoShoot(currentTime);
+            
+            // 处理发射逻辑
+            handleShooting(currentTime);
             
             // 更新子弹
             bullets.forEach(bullet => bullet.update());
@@ -1023,6 +1023,30 @@
             
             // 更新难度
             updateDifficulty();
+        }
+
+        /**
+         * 处理发射逻辑（自动发射 + 手动发射）
+         * @param {number} currentTime - 当前时间
+         */
+        function handleShooting(currentTime) {
+            // 配置发射间隔
+            const autoShootInterval = GAME_CONFIG.player.autoShootInterval;  // 自动发射间隔：200ms
+            const manualShootInterval = 120;  // 手动发射间隔：120ms（比自动发射快）
+            
+            // 自动发射（持续进行，不受手动发射影响）
+            if (currentTime - lastAutoShootTime >= autoShootInterval) {
+                player.shoot();
+                lastAutoShootTime = currentTime;
+            }
+            
+            // 手动发射（空格键按住时持续发射，有自己的冷却时间）
+            if (keys.Space) {
+                if (currentTime - lastManualShootTime >= manualShootInterval) {
+                    player.shoot();
+                    lastManualShootTime = currentTime;
+                }
+            }
         }
 
         /**
